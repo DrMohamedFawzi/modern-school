@@ -1,0 +1,195 @@
+/* Aegis-X Custom Styling Overrides (Design System) */
+
+:root {
+    --primary-glow: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, rgba(0, 0, 0, 0) 70%);
+    --danger-glow: radial-gradient(circle, rgba(239, 68, 68, 0.12) 0%, rgba(0, 0, 0, 0) 70%);
+    --neon-blue: #3b82f6;
+    --neon-purple: #a855f7;
+    --neon-red: #ef4444;
+}
+
+body {
+    background-color: #0b0f19;
+    color: #e2e8f0;
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+}
+
+/* Background Glowing grid effects */
+.glow-grid {
+    background-size: 40px 40px;
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    position: relative;
+}
+
+.glow-grid::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--primary-glow);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Glassmorphism containers */
+.glass-panel {
+    background: rgba(17, 24, 39, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-neon-purple {
+    border-color: rgba(168, 85, 247, 0.3);
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.1);
+}
+
+.glass-panel-neon-red {
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+.glass-panel-neon-blue {
+    border-color: rgba(59, 130, 246, 0.3);
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.1);
+}
+
+/* Shared layout helpers */
+.aegis-container {
+    max-width: 72rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Navbar/Footer glass */
+.aegis-navbar {
+    background: rgba(8, 13, 26, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Exam blur overlay */
+.blur-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.blur-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Pulsing red warning scanlines */
+.scanlines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%,
+            rgba(0, 0, 0, 0.25) 50%),
+        linear-gradient(90deg,
+            rgba(255, 0, 0, 0.06),
+            rgba(0, 255, 0, 0.02),
+            rgba(0, 0, 255, 0.06));
+    background-size: 100% 4px, 6px 100%;
+    z-index: 101;
+    pointer-events: none;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}
+
+/* Glow animations */
+@keyframes neonPulse {
+
+    0%,
+    100% {
+        box-shadow:
+            0 0 15px rgba(168, 85, 247, 0.1),
+            0 0 2px rgba(168, 85, 247, 0.2);
+    }
+
+    50% {
+        box-shadow:
+            0 0 25px rgba(168, 85, 247, 0.25),
+            0 0 5px rgba(168, 85, 247, 0.4);
+    }
+}
+
+.neon-glow-pulse {
+    animation: neonPulse 3s infinite alternate;
+}
+
+/* Matrix characters rain placeholder / threat logs style */
+.matrix-text {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.85rem;
+    color: #10b981;
+    text-shadow: 0 0 5px rgba(16, 185, 129, 0.5);
+}
+
+/* Lock overlay */
+.lock-screen {
+    background: radial-gradient(circle, #1e1b4b 0%, #0f172a 100%);
+}
+
+/* Typography */
+.aegis-font-ar {
+    font-family: 'Cairo', sans-serif;
+}
+
+/* Landing/Card entrance */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.aegis-fade-in-up {
+    animation: fadeInUp 0.5s ease both;
+}
+
+/* Smooth focus for inputs inside daisyui */
+.input:focus,
+.select:focus,
+.textarea:focus {
+    outline: none;
+}

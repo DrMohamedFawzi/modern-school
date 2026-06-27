@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis-X | Dashboard</title>
+
+  <!-- Tailwind CSS & DaisyUI CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@3.9.0/dist/full.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- GSAP (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+
+  <!-- AOS (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+
+  <!-- Alpine.js (CDN) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.0/dist/cdn.min.js"></script>
+
+  <!-- Custom CSS variables & grids -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Google Fonts Cairo -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+    }
+
+    /* Custom Chart.js tooltip styling */
+    .chart-tooltip {
+      background: rgba(2, 6, 23, 0.92) !important;
+      border: 1px solid rgba(59, 130, 246, 0.35) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 14px;
+      box-shadow: 0 18px 70px rgba(0, 0, 0, 0.55);
+      padding: 10px 12px;
+      color: #e2e8f0;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body x-data="dashboard()" class="glow-grid min-h-screen text-slate-100 flex flex-col p-4 aegis-font-ar">
+
+  <!-- Top Navbar -->
+  <header class="aegis-navbar rounded-2xl border border-slate-800/60 backdrop-blur-xl max-w-6xl mx-auto w-full px-4 py-3 mb-4">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button @click="toggleSidebar" class="btn btn-ghost btn-sm md:hidden" aria-label="Open sidebar">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-purple-600 flex items-center justify-center text-white font-black text-lg">
+          Æ
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <h1 class="text-sm font-bold text-slate-200">Aegis-X Smart LMS</h1>
+          <p class="text-[10px] text-slate-400">لوحة تحكم تحليلية • Zero-Trust Analytics</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="hidden md:flex items-center gap-2">
+          <div class="badge badge-accent badge-xs neon-glow-pulse">MVP - Hackathon</div>
+        </div>
+
+        <!-- Notifications dropdown (Alpine) -->
+        <div class="relative" @click.away="openNotifs = false">
+          <button class="btn btn-ghost btn-sm rounded-xl relative" @click="openNotifs = !openNotifs">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400" x-show="true"></span>
+          </button>
+
+          <div x-show="openNotifs" x-cloak x-transition
+            class="absolute left-0 mt-2 w-72 rounded-2xl border border-slate-800/60 bg-slate-900/80 backdrop-blur-xl shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800/60">
+              <p class="text-xs text-slate-400 font-semibold">إشعارات النظام</p>
+            </div>
+            <template x-for="n in notifItems" :key="n.title">
+              <div class="px-4 py-3 hover:bg-white/5 cursor-pointer border-b border-slate-800/30" @click="openQuickAction = true; openNotifs=false">
+                <p class="text-sm font-semibold" :class="n.kind==='warning'?'text-amber-400':n.kind==='success'?'text-emerald-400':'text-cyan-300'" x-text="n.title"></p>
+                <p class="text-[11px] text-slate-400 mt-1" x-text="n.body"></p>
+              </div>
+            </template>
+            <div class="px-4 py-3 flex justify-between items-center">
+              <button class="btn btn-ghost btn-xs" @click="openNotifs=false">إغلاق</button>
+              <button class="btn btn-primary btn-xs" @click="openQuickAction = true; openNotifs=false">إجراء سريع</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-ghost btn-sm rounded-xl" @click="refreshDemoData()" :disabled="loading">
+          <span class="text-xs font-semibold" x-text="loading ? 'جارٍ التحديث...' : 'تحديث'"></span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v6h6" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 20v-6h-6" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 19a9 9 0 01-14 0" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a9 9 0 0114 0" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout: Sidebar + Content -->
+  <div class="max-w-6xl mx-auto w-full grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
+
+    <!-- Sidebar -->
+    <aside x-show="sidebarOpen" x-cloak
+      class="md:static md:block fixed inset-0 z-40 bg-black/40"
+      @click.self="sidebarOpen=false">
+      <div class="h-full w-80 max-w-[86%] mr-auto rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800 shadow-2xl p-4" data-aos="fade-left">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-white font-black">⚡</div>
+            <div>
+              <p class="text-sm font-bold">وضع التحليل</p>
+              <p class="text-[10px] text-slate-400">Live • Animated</p>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-sm" @click="sidebarOpen=false">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <button class="btn btn-block btn-outline border-slate-700 bg-white/0 hover:bg-white/5" :class="activeTab==='overview'?'btn-primary text-white':'text-slate-300'" @click="activeTab='overview'">
+            نظرة عامة
+          </button>
+          <button class="btn btn-block btn-outline border-slate-700 bg-white/0 hover:bg-white/5" :class="activeTab==='analytics'?'btn-primary text-white':'text-slate-300'" @click="activeTab='analytics'">
+            تحليلات النزاهة
+          </button>
+          <button class="btn btn-block btn-outline border-slate-700 bg-white/0 hover:bg-white/5" :class="activeTab==='operations'?'btn-primary text-white':'text-slate-300'" @click="activeTab='operations'">
+            عمليات النظام
+          </button>
+        </div>
+
+        <div class="mt-5">
+          <div class="divider text-slate-600">مرشحات</div>
+          <div class="space-y-3">
+            <label class="text-xs text-slate-400 font-semibold">نطاق البيانات</label>
+            <select class="select select-bordered select-sm w-full bg-slate-950 border-slate-800 text-slate-200" x-model="range" @change="redrawCharts()">
+              <option value="24h">آخر 24 ساعة</option>
+              <option value="7d">آخر 7 أيام</option>
+              <option value="30d">آخر 30 يوم</option>
+            </select>
+
+            <label class="text-xs text-slate-400 font-semibold">وضع الرسوم</label>
+            <div class="flex gap-2">
+              <button class="btn btn-sm flex-1" :class="chartMode==='stable'?'btn-success text-white':'btn-ghost border border-slate-700 text-slate-300'" @click="chartMode='stable'; redrawCharts()">استقرار</button>
+              <button class="btn btn-sm flex-1" :class="chartMode==='integrity'?'btn-cyan text-white':'btn-ghost border border-slate-700 text-slate-300'" @click="chartMode='integrity'; redrawCharts()">نزاهة</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <div class="stats stats-vertical md:stats-horizontal shadow bg-slate-950/40 border border-slate-800 rounded-3xl">
+            <div class="stat" data-aos="zoom-in">
+              <div class="stat-title text-slate-400 text-[11px]">جلسات نشطة</div>
+              <div class="stat-value text-cyan-300" x-text="metrics.activeSessions"></div>
+              <div class="stat-desc text-slate-500 text-[10px]">مؤشر لحظي</div>
+            </div>
+            <div class="stat" data-aos="zoom-in" data-aos-delay="80">
+              <div class="stat-title text-slate-400 text-[11px]">مخالفات</div>
+              <div class="stat-value text-amber-300" x-text="metrics.violations"></div>
+              <div class="stat-desc text-slate-500 text-[10px]">انخفاض تدريجي</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="space-y-4">
+
+      <!-- Hero cards (GSAP stagger) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-4" data-aos="fade-up" data-aos-delay="0">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] text-slate-400 font-semibold">ثبات الاتصال</p>
+              <p class="text-2xl font-black text-emerald-300" x-text="metrics.stability+'%'">94%</p>
+              <p class="text-[10px] text-slate-500 mt-1">معدل آخر فترة</p>
+            </div>
+            <div class="w-10 h-10 rounded-2xl bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center">📶</div>
+          </div>
+        </div>
+
+        <div class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-4" data-aos="fade-up" data-aos-delay="80">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] text-slate-400 font-semibold">نزاهة الأداء</p>
+              <p class="text-2xl font-black text-cyan-300" x-text="metrics.integrity+'%'">92%</p>
+              <p class="text-[10px] text-slate-500 mt-1">مؤشر سلوكي</p>
+            </div>
+            <div class="w-10 h-10 rounded-2xl bg-cyan-400/10 border border-cyan-400/20 flex items-center justify-center">🛡️</div>
+          </div>
+        </div>
+
+        <div class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-4" data-aos="fade-up" data-aos-delay="160">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] text-slate-400 font-semibold">سرعة الاستجابة</p>
+              <p class="text-2xl font-black text-purple-300" x-text="metrics.latency+'ms'">180ms</p>
+              <p class="text-[10px] text-slate-500 mt-1">متوسط الشبكة</p>
+            </div>
+            <div class="w-10 h-10 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center">⏱️</div>
+          </div>
+        </div>
+
+        <div class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-4" data-aos="fade-up" data-aos-delay="240">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] text-slate-400 font-semibold">أحداث مهمة</p>
+              <p class="text-2xl font-black text-amber-200" x-text="metrics.events">17</p>
+              <p class="text-[10px] text-slate-500 mt-1">خلال الفترة</p>
+            </div>
+            <div class="w-10 h-10 rounded-2xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center">📡</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts grid -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-4" data-aos="fade-right" data-aos-delay="0">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-200">مؤشر الأداء حسب الوحدات</h3>
+              <p class="text-[11px] text-slate-500">Bar Chart (Animated)</p>
+            </div>
+            <div class="badge badge-outline border-slate-700 text-slate-300 text-[11px]">${rangeLabel()}</div>
+          </div>
+          <div class="relative">
+            <canvas id="barChart" class="w-full" height="160"></canvas>
+          </div>
+        </div>
+
+        <div class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-4" data-aos="fade-left" data-aos-delay="80">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-200">ثبات الاتصال عبر الزمن</h3>
+              <p class="text-[11px] text-slate-500">Line Chart (Animated + RTL tooltip)</p>
+            </div>
+            <div class="badge badge-outline border-slate-700 text-slate-300 text-[11px]" x-text="chartMode==='stable'?'استقرار':"نزاهة"">استقرار</div>
+          </div>
+          <canvas id="lineChart" class="w-full" height="160"></canvas>
+        </div>
+      </section>
+
+      <!-- Donut/Overview table -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-4 lg:col-span-2" data-aos="fade-up" data-aos-delay="60">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-200">ملخص الأحداث (آخر تحديث)</h3>
+              <p class="text-[11px] text-slate-500">Hover micro-interactions + row focus</p>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn btn-ghost btn-sm border border-slate-700 text-slate-300 hover:scale-[1.02] transition" @click="openQuickAction=true">فلترة</button>
+              <button class="btn btn-primary btn-sm hover:scale-[1.02] transition" @click="openQuickAction=true">تفاصيل</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="table table-zebra table-sm">
+              <thead>
+                <tr class="text-slate-300 text-[11px]">
+                  <th>الحدث</th>
+                  <th>المصدر</th>
+                  <th class="text-center">الشدة</th>
+                  <th class="text-center">الزمن</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="row in eventRows" :key="row.id">
+                  <tr class="cursor-pointer hover:bg-white/5 transition" @click="toast('تم فتح تفاصيل: '+row.title,'success')">
+                    <td class="font-semibold" x-text="row.title"></td>
+                    <td class="text-slate-400" x-text="row.source"></td>
+                    <td class="text-center" :class="row.sev==='high'?'text-red-400':row.sev==='medium'?'text-amber-300':'text-emerald-300'" x-text="row.sev==='high'?'عالية':row.sev==='medium'?'متوسطة':'منخفضة'"></td>
+                    <td class="text-center text-slate-500" x-text="row.time"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-4" data-aos="fade-up" data-aos-delay="140">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-200">ملف النزاهة</h3>
+              <p class="text-[11px] text-slate-500">Doughnut (Ready via Chart.js)</p>
+            </div>
+          </div>
+          <canvas id="doughnutChart" class="w-full" height="170"></canvas>
+          <div class="mt-2 text-[11px] text-slate-500">
+            توزيع نزاهة السلوك حسب عينات تجريبية.
+          </div>
+        </div>
+      </section>
+
+      <!-- AOS reveal section -->
+      <section class="card glass-panel rounded-3xl border border-slate-800 shadow-xl p-5" data-aos="fade-up" data-aos-delay="200">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h3 class="text-base font-black text-slate-200">مخطط جاهز للتحكم الذكي</h3>
+            <p class="text-[11px] text-slate-500 mt-1">نمط SaaS احترافي: Sidebar + Charts + Tooltips + Entrance Animations</p>
+          </div>
+          <div class="flex gap-2">
+            <button class="btn btn-outline border-slate-700 text-slate-300 hover:scale-[1.02] transition" @click="toast('تم تفعيل وضع التركيز (Demo)','info')">
+              وضع التركيز
+            </button>
+            <button class="btn btn-success hover:scale-[1.02] transition" @click="toast('تم بدء إجراء ذكي (Demo)','success')">
+              إجراء ذكي
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Quick Action Modal -->
+  <div class="modal" :class="openQuickAction ? 'modal-open' : ''" style="z-index:9999">
+    <div class="modal-box bg-slate-900 border border-slate-800 rounded-3xl">
+      <h3 class="font-bold text-lg text-slate-200">إجراء سريع (Demo)</h3>
+      <p class="text-xs text-slate-400 mt-1">هذه نافذة تفاعلية مبنية على Alpine دون الاعتماد على Framework ثقيل.</p>
+
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button class="btn btn-primary rounded-xl text-xs" @click="toast('تم تطبيق فلتر: النزاهة','success'); openQuickAction=false">
+          فلتر النزاهة
+        </button>
+        <button class="btn btn-outline border-slate-700 text-slate-300 rounded-xl text-xs" @click="toast('تم تطبيق فلتر: الاتصال','info'); openQuickAction=false">
+          فلتر الاتصال
+        </button>
+        <button class="btn btn-outline border-slate-700 text-slate-300 rounded-xl text-xs" @click="toast('تم بدء فحص أمان','warning'); openQuickAction=false">
+          فحص أمان
+        </button>
+        <button class="btn btn-error rounded-xl text-xs" @click="toast('تم إلغاء العملية','error'); openQuickAction=false">
+          إلغاء
+        </button>
+      </div>
+
+      <div class="modal-action mt-4">
+        <button class="btn btn-ghost" @click="openQuickAction=false">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="fixed bottom-4 left-4 z-[99999] space-y-2" aria-live="polite" aria-atomic="true" x-cloak>
+    <template x-for="t in toasts" :key="t.id">
+      <div class="px-4 py-3 rounded-2xl border border-slate-800/70 backdrop-blur-xl shadow-2xl bg-slate-900/80" :class="t.kind==='success'?'border-emerald-400/30':'border-slate-800/70'">
+        <p class="text-xs font-semibold" :class="t.kind==='success'?'text-emerald-300':t.kind==='error'?'text-red-400':t.kind==='warning'?'text-amber-300':'text-cyan-300'" x-text="t.text"></p>
+      </div>
+    </template>
+  </div>
+
+  <footer class="max-w-6xl mx-auto w-full text-center py-5 text-[10px] text-slate-600">
+    Aegis-X LMS • Visual Analytics • GSAP + Chart.js + AOS + Alpine.js
+  </footer>
+
+  <!-- Dashboard Logic -->
+  <script>
+    function dashboard() {
+      return {
+        sidebarOpen: false,
+        openNotifs: false,
+        openQuickAction: false,
+        activeTab: 'overview',
+        range: '24h',
+        chartMode: 'stable',
+        loading: false,
+        notifItems: [
+          { title: 'تم رصد نمط اتصال غير مستقر', body: 'تم تخفيض المخاطر تلقائياً (Demo)', kind: 'warning' },
+          { title: 'تحسين نزاهة الإجابات', body: 'زيادة التوافق مع القواعد (Demo)', kind: 'success' },
+          { title: 'حدث قلب نبض جديد', body: 'تسجيل Heartbeat ضمن الحدود', kind: 'info' }
+        ],
+        metrics: {
+          stability: 94,
+          integrity: 92,
+          latency: 180,
+          activeSessions: 128,
+          violations: 7,
+          events: 17
+        },
+        eventRows: [
+          { id: 1, title: 'Violation Risk Spike', source: 'Heartbeat Engine', sev: 'high', time: 'قبل 12د' },
+          { id: 2, title: 'Integrity Recovery', source: 'Policy Router', sev: 'medium', time: 'قبل 26د' },
+          { id: 3, title: 'Stable Window', source: 'Realtime Monitor', sev: 'low', time: 'قبل 45د' },
+          { id: 4, title: 'Seed Rotation', source: 'Exam Shield', sev: 'medium', time: 'قبل 1س' },
+        ],
+        toasts: [],
+        _toastId: 1,
+
+        toast(text, kind = 'info') {
+          const id = this._toastId++;
+          this.toasts.push({ id, text, kind });
+          setTimeout(() => {
+            this.toasts = this.toasts.filter(t => t.id !== id);
+          }, 2600);
+        },
+
+        toggleSidebar() {
+          this.sidebarOpen = !this.sidebarOpen;
+        },
+
+        refreshDemoData() {
+          this.loading = true;
+          setTimeout(() => {
+            // Light demo variation
+            this.metrics.stability = clamp(80, 99, this.metrics.stability + randInt(-3, 3));
+            this.metrics.integrity = clamp(70, 99, this.metrics.integrity + randInt(-2, 2));
+            this.metrics.latency = clamp(90, 420, this.metrics.latency + randInt(-25, 25));
+            this.metrics.violations = clamp(0, 25, this.metrics.violations + randInt(-2, 2));
+            this.metrics.activeSessions = clamp(25, 300, this.metrics.activeSessions + randInt(-10, 10));
+            this.metrics.events = clamp(3, 60, this.metrics.events + randInt(-4, 4));
+
+            // Shuffle rows lightly
+            this.eventRows = this.eventRows
+              .map(r => ({ ...r, sev: pick(['low', 'medium', 'high']) }))
+              .slice(0);
+
+            this.redrawCharts();
+            this.loading = false;
+            this.toast('تم تحديث بيانات العرض (Demo)', 'success');
+          }, 650);
+        },
+
+        rangeLabel() {
+          if (this.range === '24h') return 'آخر 24 ساعة';
+          if (this.range === '7d') return 'آخر 7 أيام';
+          return 'آخر 30 يوم';
+        },
+
+        redrawCharts() {
+          if (window.__aegisCharts && window.__aegisCharts.redraw) {
+            window.__aegisCharts.redraw();
+          }
+        }
+      }
+    }
+
+    // Helpers
+    function clamp(min, max, v) { return Math.max(min, Math.min(max, v)); }
+    function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    // Chart.js setup + animated drawing
+    (function initChartsAndAnimations() {
+      // AOS init
+      try { AOS.init({ duration: 650, once: true, mirror: false }); } catch (e) { }
+
+      // GSAP staggered entrance
+      try {
+        gsap.from('[data-aos], .card, table tbody tr', {
+          y: 18,
+          opacity: 0,
+          duration: 0.7,
+          ease: 'power3.out',
+          stagger: 0.06
+        });
+      } catch (e) { }
+
+      // Custom tooltip styling
+      const tooltipBackground = 'rgba(2, 6, 23, 0.92)';
+      const tooltipBorder = 'rgba(59, 130, 246, 0.35)';
+
+      function rtlFontColor(ctx) { return '#e2e8f0'; }
+
+      // Generate demo datasets based on range/mode
+      function getSeries() {
+        const root = document.querySelector('[x-data]').__x;
+        const range = root ? root.$data.range : '24h';
+        const mode = root ? root.$data.chartMode : 'stable';
+
+        let points = 12;
+        if (range === '7d') points = 14;
+        if (range === '30d') points = 16;
+
+        const labels = Array.from({ length: points }, (_, i) => {
+          if (range === '24h') return `${i}:00`;
+          if (range === '7d') return `D${i + 1}`;
+          return `W${i + 1}`;
+        });
+
+        const baseStability = mode === 'stable' ? 92 : 86;
+        const baseIntegrity = mode === 'stable' ? 88 : 93;
+
+        const line = labels.map((_, i) => {
+          const wave = Math.sin(i / 2.2) * 4;
+          const noise = (Math.random() - 0.5) * 3;
+          return clamp(60, 100, (mode === 'stable' ? baseStability : baseIntegrity) + wave + noise);
+        });
+
+        // Bar: module performance
+        const modules = ['Campus', 'Exam Ops', 'Access', 'QR Trust', 'Integrity', 'Net'];
+        const bar = modules.map((_, i) => {
+          const drift = (mode === 'stable' ? 2 : -2) * i / modules.length;
+          const noise = (Math.random() - 0.5) * 6;
+          const v = (mode === 'stable' ? 80 : 84) + drift + noise;
+          return clamp(55, 99, Math.round(v));
+        });
+
+        // Doughnut distribution
+        const integrity = clamp(0, 100, Math.round(line.reduce((a, b) => a + b, 0) / line.length));
+        const high = clamp(0, 100, Math.round(integrity * (mode === 'stable' ? 0.45 : 0.52)));
+        const medium = clamp(0, 100, Math.round(integrity * (mode === 'stable' ? 0.35 : 0.30)));
+        const low = clamp(0, 100, 100 - high - medium);
+
+        return { labels, line, modules, bar, dough: [high, medium, low] };
+      }
+
+      const charts = {};
+
+      function makeTooltipBg(context) {
+        // We'll style DOM tooltip via Chart.js external tooltip handler.
+        // Keeping it simple: external tooltip fully controls its DOM.
+        return {
+          backgroundColor: tooltipBackground,
+          borderColor: tooltipBorder
+        };
+      }
+
+      // External tooltip handler for better control + custom HTML.
+      function externalTooltipHandler(context) {
+        // Chart.js external tooltip pattern
+        const { chart, tooltip } = context;
+        let tooltipEl = chart.canvas.parentNode.querySelector('div.chartjs-tooltip');
+
+        if (!tooltipEl) {
+          tooltipEl = document.createElement('div');
+          tooltipEl.classList.add('chartjs-tooltip', 'chart-tooltip');
+          tooltipEl.style.position = 'absolute';
+          tooltipEl.style.pointerEvents = 'none';
+          tooltipEl.style.transform = 'translate(-50%, 0)';
+          tooltipEl.style.transition = 'all .08s ease';
+          chart.canvas.parentNode.appendChild(tooltipEl);
+        }
+
+        if (tooltip.opacity === 0) {
+          tooltipEl.style.opacity = 0;
+          return;
+        }
+
+        const data = tooltip.dataPoints[0];
+        const value = data?.formattedValue ?? '';
+        const title = tooltip.title?.[0] ?? '';
+        const color = data?.dataset?.borderColor || '#3b82f6';
+
+        tooltipEl.innerHTML = `
+          <div class="flex items-start gap-3">
+            <span style="width:10px;height:10px;border-radius:9999px;background:${color};display:inline-block;margin-top:3px"></span>
+            <div>
+              <div style="font-weight:800;color:#e2e8f0;letter-spacing:.2px">${title}</div>
+              <div style="margin-top:3px;color:#94a3b8;font-size:12px">القيمة: <b style="color:#e2e8f0">${value}</b></div>
+            </div>
+          </div>
+        `;
+
+        const { offsetLeft: positionX, offsetTop: positionY } = chart.canvas;
+        tooltipEl.style.opacity = 1;
+        tooltipEl.style.left = positionX + tooltip.caretX + 'px';
+        tooltipEl.style.top = positionY + tooltip.caretY + 'px';
+      }
+
+      function draw() {
+        const series = getSeries();
+
+        // BAR chart
+        const barCtx = document.getElementById('barChart');
+        if (!barCtx) return;
+        if (charts.bar) charts.bar.destroy();
+
+        charts.bar = new Chart(barCtx, {
+          type: 'bar',
+          data: {
+            labels: series.modules,
+            datasets: [{
+              label: 'الأداء',
+              data: series.bar,
+              borderColor: 'rgba(59,130,246,1)',
+              backgroundColor: 'rgba(59,130,246,0.18)',
+              borderWidth: 1.5,
+              borderRadius: 14,
+              hoverBackgroundColor: 'rgba(59,130,246,0.28)'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: false,
+                external: externalTooltipHandler
+              }
+            },
+            animation: {
+              duration: 1100,
+              easing: 'easeOutQuart'
+            },
+            scales: {
+              x: {
+                ticks: { color: '#94a3b8', font: { size: 11 } },
+                grid: { color: 'rgba(148,163,184,0.08)' }
+              },
+              y: {
+                beginAtZero: true,
+                suggestedMax: 100,
+                ticks: { color: '#94a3b8', font: { size: 11 } },
+                grid: { color: 'rgba(148,163,184,0.08)' }
+              }
+            }
+          }
+        });
+
+        // LINE chart
+        const lineCtx = document.getElementById('lineChart');
+        if (!lineCtx) return;
+        if (charts.line) charts.line.destroy();
+
+        charts.line = new Chart(lineCtx, {
+          type: 'line',
+          data: {
+            labels: series.labels,
+            datasets: [{
+              label: 'ثبات الاتصال',
+              data: series.line,
+              borderColor: 'rgba(16,185,129,1)',
+              backgroundColor: 'rgba(16,185,129,0.08)',
+              tension: 0.4,
+              fill: true,
+              pointRadius: 3,

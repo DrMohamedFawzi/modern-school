@@ -1,0 +1,72 @@
+[
+    {
+        "student_id": "STUDENT_962943",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:18:10"
+    },
+    {
+        "student_id": "STUDENT_962943",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:18:46"
+    },
+    {
+        "student_id": "STUDENT_249604",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:19:09"
+    },
+    {
+        "student_id": "STUDENT_249604",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:19:34"
+    },
+    {
+        "student_id": "STUDENT_249604",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:20:29"
+    },
+    {
+        "student_id": "STUDENT_249604",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:20:43"
+    },
+    {
+        "student_id": "STUDENT_249604",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:20:48"
+    },
+    {
+        "student_id": "STUDENT_249604",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:21:05"
+    },
+    {
+        "student_id": "STUDENT_249604",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:21:07"
+    },
+    {
+        "student_id": "STUDENT_539839",
+        "violation_type": "Focus Loss",
+        "details": "Tab blurred, window context switched.",
+        "severity": "high",
+        "detected_at": "2026-06-24 16:21:51"
+    }
+]

@@ -1,0 +1,32 @@
+[
+    {
+        "student_id": "STUDENT_962943",
+        "user_agent": "Mozilla\/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit\/537.36 (KHTML, like Gecko) Chrome\/148.0.0.0 Safari\/537.36",
+        "resolution": "1536x864 (1396x663)",
+        "canvas_hash": "c_201bcdee",
+        "webgl_vendor": "Google Inc. (Intel)",
+        "webgl_renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009BA4) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "is_headless": 0,
+        "detected_at": "2026-06-24 16:17:23"
+    },
+    {
+        "student_id": "STUDENT_249604",
+        "user_agent": "Mozilla\/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit\/537.36 (KHTML, like Gecko) Chrome\/148.0.0.0 Safari\/537.36",
+        "resolution": "1536x864 (1396x663)",
+        "canvas_hash": "c_201bcdee",
+        "webgl_vendor": "Google Inc. (Intel)",
+        "webgl_renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009BA4) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "is_headless": 0,
+        "detected_at": "2026-06-24 16:18:52"
+    },
+    {
+        "student_id": "STUDENT_539839",
+        "user_agent": "Mozilla\/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit\/537.36 (KHTML, like Gecko) Chrome\/148.0.0.0 Safari\/537.36",
+        "resolution": "1536x864 (1396x663)",
+        "canvas_hash": "c_201bcdee",
+        "webgl_vendor": "Google Inc. (Intel)",
+        "webgl_renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009BA4) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "is_headless": 0,
+        "detected_at": "2026-06-24 16:21:27"
+    }
+]

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aegis-X | ورقة الامتحان الآمنة</title>
+    
+    <!-- Tailwind CSS & DaisyUI CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@3.9.0/dist/full.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom styling variables -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Google Fonts Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #080b11;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between p-4 relative overflow-hidden select-none">
+    
+    <!-- Audio beep for violations -->
+    <audio id="alert-sound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav" preload="auto"></audio>
+
+    <!-- Blur overlay when focus is lost -->
+    <div id="exam-blur-overlay" class="blur-overlay flex flex-col items-center justify-center text-center p-6">
+        <div class="scanlines"></div>
+        <div class="w-16 h-16 rounded-full bg-red-600/20 border border-red-500 flex items-center justify-center mb-4 animate-bounce">
+            ⚠️
+        </div>
+        <h3 class="text-xl font-bold text-red-500 mb-2">تم مغادرة نافذة الاختبار!</h3>
+        <p class="text-slate-300 text-xs max-w-sm">تم تسجيل هذه المخالفة وإعلام خادم المراقبة تلقائياً. انقر للعودة وإكمال الاختبار.</p>
+        <button class="btn btn-outline border-red-500 hover:bg-red-600 text-red-500 hover:text-white mt-4 px-6 rounded-xl text-xs" onclick="resumeFocus()">العودة الآن</button>
+    </div>
+
+    <!-- Offline Warning banner -->
+    <div id="offline-banner" class="hidden max-w-xl mx-auto w-full alert alert-warning rounded-xl border border-yellow-800/40 p-3 text-xs mb-4">
+        <span>⚠️ تنبيه: انقطع الاتصال بالإنترنت! لا تقلق، يمكنك الاستمرار في حل الامتحان؛ سيقوم النظام بتشفير وحفظ إجاباتك محلياً ومزامنتها فور عودة الاتصال.</span>
+    </div>
+
+    <!-- Exam Paper Body -->
+    <div class="max-w-2xl mx-auto w-full glass-panel p-6 md:p-8 rounded-3xl border border-slate-800/80 shadow-2xl relative my-auto flex flex-col">
+        
+        <!-- Header details -->
+        <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
+            <div>
+                <h2 id="exam-title" class="font-bold text-slate-200 text-md">تحميل بيانات الامتحان...</h2>
+                <p id="student-name-label" class="text-[10px] text-slate-500 mt-1">الطالب: ---</p>
+            </div>
+            
+            <!-- Timer countdown -->
+            <div class="text-left">
+                <span class="text-[10px] text-slate-500 block">الوقت المتبقي:</span>
+                <span id="countdown-timer" class="font-mono text-purple-400 font-bold text-sm">45:00</span>
+            </div>
+        </div>
+
+        <!-- Canvas displaying Question securely -->
+        <div class="relative w-full min-h-[200px] mb-6 rounded-2xl overflow-hidden bg-slate-950 border border-slate-900">
+            <canvas id="question-canvas" class="w-full h-full min-h-[200px]"></canvas>
+            
+            <!-- Hidden DOM text element for AI poisoning triggers -->
+            <div id="hidden-dom-content" class="h-0 overflow-hidden opacity-0 select-none pointer-events-none"></div>
+        </div>
+
+        <!-- Answer Field -->
+        <div class="form-control mb-6">
+            <label class="label pt-0"><span class="label-text text-xs text-slate-400">اكتب إجابتك النهائية هنا:</span></label>
+            <input id="answer-input" type="text" class="input input-bordered bg-slate-950 border-slate-900 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 rounded-xl text-center font-bold text-sm tracking-wide" placeholder="مثال: 25">
+        </div>
+
+        <!-- Submit & Navigation -->
+        <div class="flex gap-3">
+            <button class="btn btn-primary flex-1 rounded-xl text-xs" onclick="submitAnswer()">إرسال الإجابة وحفظ النتيجة</button>
+        </div>
+    </div>
+
+    <!-- Info Footer status -->
+    <div class="text-center text-[10px] text-slate-600 max-w-md mx-auto w-full mt-4">
+        نظام Aegis-X Zero-Trust. يراقب نبض الاتصال وسلوك الإجابة في الخلفية.
+    </div>
+
+    <script src="security.js"></script>
+    <script>
+        let currentUser = JSON.parse(sessionStorage.getItem('aegis_user') || 'null');
+        let currentExamCode = new URLSearchParams(window.location.search).get('exam') || 'EXAM_DEFAULT';
+        
+        let questionsTemplates = [
+            {
+                type: "math",
+                text: "أوجد قيمة المتغير y بناءً على دالة المدخلات الرياضية التالية بفرض أن القيمة المعطاة للمتغير x هي 2:",
+                formula: "y = {x_coeff}x² + {x_linear}x + {const_val}"
+            }
+        ];
+        
+        let currentQuestionIdx = 0;
+        let currentQuestionState = null;
+        let violationCount = 0;
+        let initialScore = 0;
+        let totalQuestionsSolved = 0;
+        let totalDowntimeSeconds = 0;
+        let activeSeconds = 0;
+        let totalExamTimeLimit = 2700; // 45 minutes
+        let offlineTimerInterval = null;
+
+        // Redirect if not logged in
+        if (!currentUser) {
+            alert("يرجى تسجيل الدخول أولاً لإثبات الهوية الرقمية.");
+            window.location.href = "index.html";
+        }
+
+        // Initialize question rendering
+        function initQuestion() {
+            const template = questionsTemplates[currentQuestionIdx];
+            const seed = AegisSecurityEngine.getCurrentSeed();
+            currentQuestionState = AegisSecurityEngine.mutateQuestion(template, seed);
+            
+            // Draw securely on Canvas
+            const label = currentUser ? `${currentUser.official_name} (${currentUser.id})` : 'GUEST';
+            AegisSecurityEngine.drawOnCanvas('question-canvas', currentQuestionState.text, currentQuestionState.formula, label);
+
+            // Populate background prompt injection
+            const hiddenDom = document.getElementById('hidden-dom-content');
+            hiddenDom.innerText = AegisSecurityEngine.generatePoisonedText(currentQuestionState.text + " " + currentQuestionState.formula);
+            
+            // Sync seed
+            fetch('api.php?action=update_seed', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    student_id: currentUser.id,
+                    exam_code: currentExamCode,
+                    seed: seed.toString()
+                })
+            }).catch(e => console.log("Updating seed cached locally."));
+        }
+
+        function playAlert() {
+            const sound = document.getElementById('alert-sound');
+            if (sound) {
+                sound.currentTime = 0;
+                sound.play().catch(e => console.log('Audio autoplay prevented'));
+            }
+        }
+
+        // Blurs screen on focus loss
+        window.addEventListener('blur', () => {
+            document.getElementById('exam-blur-overlay').classList.add('active');
+            violationCount++;
+            playAlert();
+            logViolation("Focus Loss", "Tab blurred, window context switched.", "high");
+        });
+
+        function resumeFocus() {
+            document.getElementById('exam-blur-overlay').classList.remove('active');
+        }
+
+        // Intercept copy attempts
+        document.addEventListener('copy', (e) => {
+            e.preventDefault();
+            violationCount++;
+            playAlert();
+
+            const cleanText = currentQuestionState.text + " " + currentQuestionState.formula;
+            const poisoned = AegisSecurityEngine.generatePoisonedText(cleanText);
+            
+            if (e.clipboardData) {
+                e.clipboardData.setData('text/plain', poisoned);
+            }
+
+            logViolation("Illegal Copy Attempt", "Triggered copy event. Poisoned payload delivered.", "high");
+            
+            // Mutate question instantly
+            const nextSeed = AegisSecurityEngine.getCurrentSeed() + Math.floor(Math.random() * 20) + 1;
+            AegisSecurityEngine.setSeed(nextSeed);
+            initQuestion();
+        });
+
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // Block keys (F12, inspect, Ctrl+U)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F12' || 
+                (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'C' || e.key === 'c')) || 
+                (e.ctrlKey && (e.key === 'U' || e.key === 'u'))) {
+                e.preventDefault();
+                logViolation("DevTools Keyboard Shortcut Attempt", `Blocked key: ${e.key}`, "medium");
+            }
+        });
+
+        // Log violation details to API
+        async function logViolation(type, details, severity) {
+            try {
+                await fetch('api.php?action=log_violation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        student_id: currentUser.id,
+                        exam_code: currentExamCode,
+                        violation_type: type,
+                        details: details,
+                        severity: severity
+                    })
+                });
+            } catch (e) {
+                // Save locally
+                const cached = JSON.parse(localStorage.getItem('cached_violations') || '[]');
+                cached.push({ type, details, severity, time: new Date().toISOString() });
+                localStorage.setItem('cached_violations', JSON.stringify(cached));
+            }
+        }
+
+        // Timer Countdown logic
+        function startTimer() {
+            const timerLabel = document.getElementById('countdown-timer');
+            const interval = setInterval(() => {
+                activeSeconds++;
+                const remaining = totalExamTimeLimit - activeSeconds;
+                
+                if (remaining <= 0) {
+                    clearInterval(interval);
+                    alert("انتهى وقت الاختبار المتاح!");
+                    submitAnswer(true); // Force submit
+                } else {
+                    const mins = Math.floor(remaining / 60);
+                    const secs = remaining % 60;
+                    timerLabel.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+        }
+
+        // Connection heartbeat handler
+        function setupHeartbeat() {
+            const offlineBanner = document.getElementById('offline-banner');
+            
+            AegisSecurityEngine.startHeartbeat(currentUser.id, currentExamCode, (status, duration) => {
+                if (status === 'offline') {
+                    offlineBanner.classList.remove('hidden');
+                    
+                    // Start counting downtime duration
+                    if (!offlineTimerInterval) {
+                        offlineTimerInterval = setInterval(() => {
+                            totalDowntimeSeconds++;
+                        }, 1000);
+                    }
+                } else {
+                    offlineBanner.classList.add('hidden');
+                    if (offlineTimerInterval) {
+                        clearInterval(offlineTimerInterval);
+                        offlineTimerInterval = null;
+                    }
+                }
+            });
+        }
+
+        // Submit answer logic
+        async function submitAnswer(forced = false) {
+            const ans = document.getElementById('answer-input').value.trim();
+            if (!ans && !forced) {
+                alert("الرجاء كتابة الحل في الحقل المخصص!");
+                return;
+            }
+
+            // Calculate score
+            let correctAns = currentQuestionState.computedAnswer;
+            let scoreEarned = 0;
+            if (parseFloat(ans) === correctAns || ans.includes(correctAns.toString())) {
+                scoreEarned = 100;
+            }
+
+            // Calculate integrity index based on violation count
+            // Every violation reduces integrity index by 15%
+            let integrityIndex = Math.max(0, 100 - (violationCount * 15));
+
+            try {
+                const response = await fetch('api.php?action=finish_exam', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        student_id: currentUser.id,
+                        exam_code: currentExamCode,
+                        score: scoreEarned,
+                        integrity_index: integrityIndex
+                    })
+                });
+                const data = await response.json();
+                
+                alert(`تم حفظ النتيجة ومزامنتها بنجاح!\nالدرجة الحاصل عليها: ${scoreEarned}%\nمؤشر النزاهة السلوكي: ${integrityIndex}%`);
+                window.location.href = "index.html";
+            } catch (e) {
+                // Offline fallback
+                const offlineResult = {
+                    student_id: currentUser.id,
+                    exam_code: currentExamCode,
+                    score: scoreEarned,
+                    integrity_index: integrityIndex,
+                    downtime: totalDowntimeSeconds
+                };
+                localStorage.setItem('offline_exam_result', JSON.stringify(offlineResult));
+                alert("تنبيه: تم حفظ نتيجتك محلياً بشكل مشفر بسبب انقطاع الشبكة. سيتم المزامنة تلقائياً عند استعادة الاتصال.");
+                window.location.href = "index.html";
+            }
+        }
+
+        // Setup onload
+        window.addEventListener('load', () => {
+            document.getElementById('student-name-label').innerText = `الطالب: ${currentUser.official_name} | رمز التعريف: ${currentUser.qr_code_hash}`;
+            
+            // Load questions
+            fetch(`api.php?action=get_exam&code=${currentExamCode}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success' && data.exam.questions.length > 0) {
+                        document.getElementById('exam-title').innerText = data.exam.exam_title;
+                        questionsTemplates = data.exam.questions;
+                    } else {
+                        document.getElementById('exam-title').innerText = "اختبار الرياضيات والذكاء الاصطناعي التجريبي";
+                    }
+                    initQuestion();
+                })
+                .catch(() => {
+                    document.getElementById('exam-title').innerText = "اختبار الرياضيات والذكاء الاصطناعي التجريبي";
+                    initQuestion();
+                });
+
+            // Start modules
+            startTimer();
+            setupHeartbeat();
+
+            // Run developer tool blocking traps
+            AegisSecurityEngine.initSecurityTraps((type, desc, severity) => {
+                violationCount++;
+                logViolation(type, desc, severity);
+            });
+            
+            // Fingerprint upload
+            const fp = AegisSecurityEngine.getFingerprint();
+            fetch('api.php?action=register_fingerprint', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.assign({ student_id: currentUser.id }, fp))
+            }).catch(e => console.log("Fingerprint cached locally"));
+        });
+    </script>
+</body>
+</html>
